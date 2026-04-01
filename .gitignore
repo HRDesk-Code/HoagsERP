@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+erp.db
+*.log
+.DS_Store

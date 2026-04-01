@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %} — New User{% endblock %}
+{% block page_title %}Create New User{% endblock %}
+{% block content %}
+<div style="max-width:480px;">
+  <div class="card">
+    <div class="card-header fw-semibold"><i class="bi bi-person-plus me-2"></i>New User</div>
+    <div class="card-body">
+      <form method="post">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Full Name *</label>
+          <input type="text" name="name" class="form-control" required placeholder="e.g. Ravi Kumar">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Email *</label>
+          <input type="email" name="email" class="form-control" required placeholder="ravi@hoags.in">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Role *</label>
+          <select name="role" class="form-select" required>
+            <option value="">— Select Role —</option>
+            <option value="viewer">Viewer — View only, no edits</option>
+            <option value="user">User — Store / Sourcing (Stock In, BOM, Contacts)</option>
+            <option value="reviewer">Reviewer — BOM review & stock audit</option>
+            <option value="manager">Manager — Orders, delivery tracking & follow-ups</option>
+            <option value="admin">Admin — Full access + user management</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Password *</label>
+          <input type="password" name="password" class="form-control" required minlength="6" placeholder="Min 6 characters">
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Create User</button>
+          <a href="{{ url_for('users') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

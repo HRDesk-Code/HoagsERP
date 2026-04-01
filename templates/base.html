@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hoags ERP{% block title %}{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    body{background:#f0f2f8;font-size:14px;font-family:'Inter',sans-serif}
+    /* ── Sidebar ── */
+    .sidebar{width:230px;min-height:100vh;background:#0f172a;color:#94a3b8;position:fixed;top:0;left:0;padding-top:0;z-index:100;display:flex;flex-direction:column}
+    .sidebar-brand{padding:18px 20px;border-bottom:1px solid #1e293b;display:flex;align-items:center;gap:10px}
+    .sidebar-brand img{height:26px;filter:brightness(0) invert(1)}
+    .sidebar-brand .erp-tag{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:#2563eb;color:#fff;padding:2px 7px;border-radius:4px}
+    .nav-section{font-size:10px;text-transform:uppercase;color:#334155;padding:14px 20px 4px;letter-spacing:.1em;font-weight:700}
+    .sidebar a{display:flex;align-items:center;gap:10px;padding:9px 20px;color:#94a3b8;text-decoration:none;transition:all .15s;font-size:13.5px}
+    .sidebar a:hover{background:#1e293b;color:#e2e8f0}
+    .sidebar a.active{background:#1d4ed8;color:#fff;border-left:3px solid #60a5fa}
+    .sidebar a .badge{font-size:10px;margin-left:auto}
+    /* Role badge in sidebar */
+    .role-pill{margin:12px 16px;padding:6px 12px;border-radius:6px;font-size:11px;font-weight:600;text-align:center}
+    .role-viewer  {background:#1e293b;color:#94a3b8}
+    .role-user    {background:#1e3a5f;color:#60a5fa}
+    .role-reviewer{background:#422006;color:#fb923c}
+    .role-manager {background:#0f3050;color:#38bdf8}
+    .role-admin   {background:#4c0519;color:#f87171}
+    /* ── Main ── */
+    .main{margin-left:230px;padding:24px;min-height:100vh}
+    .topbar{background:#fff;border-radius:10px;padding:12px 20px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+    .topbar .page-title{font-size:16px;font-weight:700;color:#0f172a}
+    /* ── Cards ── */
+    .card{border:none;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.07)}
+    .stat-card{background:#fff;border-radius:12px;padding:20px 24px;box-shadow:0 1px 6px rgba(0,0,0,.07)}
+    .stat-card .val{font-size:30px;font-weight:700;color:#0f172a;line-height:1}
+    .stat-card .lbl{font-size:11.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;margin-top:4px}
+    .stat-card .icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+    /* ── Table ── */
+    table{font-size:13px}
+    .table th{font-weight:600;color:#64748b;text-transform:uppercase;font-size:10.5px;letter-spacing:.05em}
+    /* ── Misc ── */
+    .badge-location{font-size:11px;padding:3px 8px;border-radius:20px}
+    .permission-denied{opacity:.4;pointer-events:none;cursor:not-allowed}
+    .viewer-notice{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 16px;font-size:13px;color:#64748b;margin-bottom:16px}
+  </style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <img src="{{ url_for('static', filename='hoags-logo.svg') }}" alt="Hoags" onerror="this.style.display='none'">
+    <span style="font-weight:700;color:#fff;font-size:15px;">HOAGS</span>
+    <span class="erp-tag">ERP</span>
+  </div>
+
+  <!-- Role pill -->
+  <div class="role-pill role-{{ user_role }}">
+    {% if user_role == 'viewer' %}<i class="bi bi-eye me-1"></i>View Only
+    {% elif user_role == 'user' %}<i class="bi bi-person-badge me-1"></i>Store / Sourcing
+    {% elif user_role == 'reviewer' %}<i class="bi bi-clipboard-check me-1"></i>Reviewer
+    {% elif user_role == 'manager' %}<i class="bi bi-briefcase me-1"></i>Manager
+    {% elif user_role == 'admin' %}<i class="bi bi-shield-lock me-1"></i>Admin
+    {% endif %}
+  </div>
+
+  <div class="nav-section">Overview</div>
+  <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint=='dashboard' }}">
+    <i class="bi bi-grid-1x2"></i> Dashboard
+  </a>
+
+  <div class="nav-section">Inventory</div>
+  <a href="{{ url_for('parts') }}" class="{{ 'active' if request.endpoint in ['parts','part_detail'] }}">
+    <i class="bi bi-cpu"></i> Parts
+  </a>
+
+  {% if can_edit %}
+  <a href="{{ url_for('stock_in') }}" class="{{ 'active' if request.endpoint=='stock_in' }}">
+    <i class="bi bi-box-arrow-in-down"></i> Stock In
+  </a>
+  <a href="{{ url_for('stock_out') }}" class="{{ 'active' if request.endpoint=='stock_out' }}">
+    <i class="bi bi-box-arrow-up"></i> Stock Out
+  </a>
+  <a href="{{ url_for('transfer') }}" class="{{ 'active' if request.endpoint=='transfer' }}">
+    <i class="bi bi-arrow-left-right"></i> Transfer
+  </a>
+  <a href="{{ url_for('scan') }}" class="{{ 'active' if request.endpoint=='scan' }}">
+    <i class="bi bi-qr-code-scan"></i> QR Scanner
+  </a>
+  {% endif %}
+
+  <div class="nav-section">Projects & BOM</div>
+  <a href="{{ url_for('bom.projects') }}" class="{{ 'active' if request.endpoint in ['bom.projects','bom.new_project','bom.bom_detail'] }}">
+    <i class="bi bi-folder2-open"></i> Projects
+  </a>
+  <a href="{{ url_for('bom.kitting_list') }}" class="{{ 'active' if request.endpoint in ['bom.kitting_list','bom.kitting_check'] }}">
+    <i class="bi bi-boxes"></i> Kitting
+  </a>
+  {% if can_review %}
+  <a href="{{ url_for('bom.pending_review') }}" class="{{ 'active' if request.endpoint=='bom.pending_review' }}">
+    <i class="bi bi-clipboard-check"></i> BOM Review
+    {% if pending_boms is defined and pending_boms > 0 %}
+    <span class="badge bg-warning text-dark">{{ pending_boms }}</span>
+    {% endif %}
+  </a>
+  {% endif %}
+
+  {% if can_edit or is_reviewer %}
+  <div class="nav-section">Contacts</div>
+  <a href="{{ url_for('contacts') }}" class="{{ 'active' if request.endpoint in ['contacts','add_contact'] }}">
+    <i class="bi bi-address-book"></i> Contacts
+  </a>
+  {% endif %}
+
+  {% if is_admin %}
+  <div class="nav-section">Admin</div>
+  <a href="{{ url_for('users') }}" class="{{ 'active' if request.endpoint in ['users','new_user'] }}">
+    <i class="bi bi-people"></i> User Management
+  </a>
+  {% endif %}
+
+  <div style="margin-top:auto;padding-bottom:16px;">
+    <div class="nav-section">Account</div>
+    <a href="{{ url_for('logout') }}">
+      <i class="bi bi-box-arrow-left"></i> Logout
+    </a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="page-title">{% block page_title %}{% endblock %}</div>
+    <div class="d-flex align-items-center gap-3">
+      <span class="text-muted small"><i class="bi bi-person-circle me-1"></i>{{ session.get('user_name','') }}</span>
+      {% set rl = role_labels.get(user_role, ('','secondary')) if role_labels is defined else ('','secondary') %}
+      <span class="badge bg-{{ rl[1] }}">{{ rl[0] }}</span>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }} alert-dismissible fade show py-2" role="alert">
+        {{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

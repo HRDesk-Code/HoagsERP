@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %} — New Project{% endblock %}
+{% block page_title %}New Project{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:500px">
+  <div class="card-body p-4">
+    <form method="post">
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Project Name</label>
+        <input type="text" name="name" class="form-control" placeholder="e.g. HE-1, Lotier, Prime" required>
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Customer</label>
+        <input type="text" name="customer" class="form-control" placeholder="e.g. Havells, Livpure, Super Fan">
+      </div>
+      <button class="btn btn-primary px-4">Create Project</button>
+      <a href="{{ url_for('bom.projects') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %} — BOM {{ bom['version'] }}{% endblock %}
+{% block page_title %}{{ bom['project_name'] }} — BOM {{ bom['version'] }}{% endblock %}
+
+{% block content %}
+<div class="d-flex gap-2 mb-3 flex-wrap">
+  <a href="{{ url_for('bom.kitting_check', bom_id=bom['id']) }}" class="btn btn-success"><i class="bi bi-boxes me-2"></i>Kitting Check</a>
+  {% if can_edit %}
+  <a href="{{ url_for('bom.upload_bom', project_id=bom['project_id']) }}" class="btn btn-outline-primary"><i class="bi bi-upload me-2"></i>Upload New Version</a>
+  {% endif %}
+  {% set status_colors = {'draft':'secondary','approved':'success','rejected':'danger'} %}
+  <span class="badge bg-{{ status_colors.get(bom['status'],'secondary') }} align-self-center ms-2 fs-6">
+    {{ bom['status']|title }}
+  </span>
+</div>
+
+{% if can_review and bom['status'] == 'draft' %}
+<div class="card mb-3 border-warning">
+  <div class="card-body py-3">
+    <div class="fw-semibold mb-2"><i class="bi bi-clipboard-check me-2 text-warning"></i>Review this BOM</div>
+    <form method="post" action="{{ url_for('bom.review_bom', bom_id=bom['id']) }}" class="d-flex gap-2 align-items-end flex-wrap">
+      <div class="flex-grow-1">
+        <textarea name="review_notes" class="form-control form-control-sm" rows="2"
+          placeholder="Add review notes (optional)..."></textarea>
+      </div>
+      <button type="submit" name="action" value="approve" class="btn btn-success btn-sm"
+        onclick="return confirm('Approve this BOM?')">
+        <i class="bi bi-check-lg me-1"></i>Approve
+      </button>
+      <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm"
+        onclick="return confirm('Reject this BOM?')">
+        <i class="bi bi-x-lg me-1"></i>Reject
+      </button>
+    </form>
+  </div>
+</div>
+{% elif bom['status'] != 'draft' %}
+<div class="alert alert-{{ 'success' if bom['status']=='approved' else 'danger' }} py-2 mb-3">
+  <i class="bi bi-{{ 'check-circle' if bom['status']=='approved' else 'x-circle' }} me-2"></i>
+  <strong>{{ bom['status']|title }}</strong> by {{ bom['reviewed_by'] }} on {{ bom['reviewed_at'][:10] if bom['reviewed_at'] }}
+  {% if bom['review_notes'] %} — {{ bom['review_notes'] }}{% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header bg-white border-0 pt-3 d-flex justify-content-between align-items-center">
+    <span class="fw-semibold">{{ items|length }} line items</span>
+    <div class="small text-muted">Customer: {{ bom['customer'] or '—' }} &nbsp;|&nbsp; Uploaded: {{ bom['created_at'][:10] }} by {{ bom['created_by'] }}</div>
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr><th>Reference</th><th>MPN</th><th>Description</th><th>Footprint</th><th>Qty/Board</th><th>In Stock</th><th>Matched</th></tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td class="text-muted small">{{ item['reference'] or '—' }}</td>
+          <td class="fw-semibold">{{ item['mpn'] or '—' }}</td>
+          <td class="text-muted small">{{ item['description'][:45] if item['description'] else '—' }}</td>
+          <td><span class="badge bg-light text-dark">{{ item['footprint'] or '—' }}</span></td>
+          <td>{{ item['quantity']|int }}</td>
+          <td>
+            {% if item['part_id'] %}
+              {% if item['in_stock'] > 0 %}
+                <span class="badge bg-success">{{ item['in_stock']|int }}</span>
+              {% else %}
+                <span class="badge bg-danger">0</span>
+              {% endif %}
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if item['part_id'] %}
+              <i class="bi bi-check-circle-fill text-success"></i>
+            {% else %}
+              <i class="bi bi-x-circle-fill text-danger" title="No match in Parts Master"></i>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

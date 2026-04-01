@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %} — Stock In{% endblock %}
+{% block page_title %}Stock In{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:700px">
+  <div class="card-body p-4">
+    <form method="post">
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Part (MPN)</label>
+        <select name="part_id" class="form-select" id="part_select" required>
+          <option value="">— Select Part —</option>
+          {% for p in parts %}
+          <option value="{{ p['id'] }}">{{ p['mpn'] }} {% if p['description'] %}— {{ p['description'][:50] }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Destination Location</label>
+        <select name="location_id" class="form-select" required>
+          <option value="">— Select Location —</option>
+          {% for l in locations %}
+          <option value="{{ l['id'] }}">{{ l['name'] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Quantity</label>
+          <input type="number" name="quantity" class="form-control" min="1" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Unit Price (USD)</label>
+          <input type="number" name="unit_price" class="form-control" step="0.0001" min="0">
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Reference (PO / Invoice No.)</label>
+        <input type="text" name="reference" class="form-control" placeholder="e.g. PO-2026-001">
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Notes</label>
+        <textarea name="notes" class="form-control" rows="2" placeholder="Supplier name, batch info..."></textarea>
+      </div>
+      <button class="btn btn-success px-4"><i class="bi bi-box-arrow-in-down me-2"></i>Record Stock In</button>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

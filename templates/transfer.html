@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %} — Transfer{% endblock %}
+{% block page_title %}Transfer Stock{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:700px">
+  <div class="card-body p-4">
+    <p class="text-muted mb-4">Move components between locations (e.g. Hoags Store → EMS, EMS → Switchy).</p>
+    <form method="post">
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Part (MPN)</label>
+        <select name="part_id" class="form-select" required>
+          <option value="">— Select Part —</option>
+          {% for p in parts %}
+          <option value="{{ p['id'] }}">{{ p['mpn'] }} {% if p['description'] %}— {{ p['description'][:50] }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">From Location</label>
+          <select name="from_location_id" class="form-select" required>
+            <option value="">— Select —</option>
+            {% for l in locations %}<option value="{{ l['id'] }}">{{ l['name'] }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">To Location</label>
+          <select name="to_location_id" class="form-select" required>
+            <option value="">— Select —</option>
+            {% for l in locations %}<option value="{{ l['id'] }}">{{ l['name'] }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Quantity</label>
+        <input type="number" name="quantity" class="form-control" min="1" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Reference (Gate Pass / EMS Challan No.)</label>
+        <input type="text" name="reference" class="form-control">
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Notes</label>
+        <textarea name="notes" class="form-control" rows="2"></textarea>
+      </div>
+      <button class="btn btn-info px-4 text-white"><i class="bi bi-arrow-left-right me-2"></i>Record Transfer</button>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

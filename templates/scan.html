@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %} — QR Scanner{% endblock %}
+{% block page_title %}QR Scanner{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header fw-semibold"><i class="bi bi-qr-code-scan me-2"></i>Scan Part QR Code</div>
+      <div class="card-body">
+        <p class="text-muted small">Point your camera at a Hoags part QR code. The part details will load automatically.</p>
+        <div id="reader" style="width:100%;border-radius:8px;overflow:hidden;background:#000;min-height:240px;"></div>
+        <div class="mt-3 d-flex gap-2 justify-content-center">
+          <button id="startBtn" class="btn btn-primary" onclick="startScanner()"><i class="bi bi-camera me-1"></i>Start Camera</button>
+          <button id="stopBtn" class="btn btn-outline-secondary d-none" onclick="stopScanner()"><i class="bi bi-stop-circle me-1"></i>Stop</button>
+        </div>
+        <div class="mt-2 text-center">
+          <small class="text-muted">Or enter QR data manually:</small>
+          <div class="input-group mt-1">
+            <input type="text" id="manualInput" class="form-control form-control-sm" placeholder="HOAGS|PART_ID:12|MPN:...">
+            <button class="btn btn-outline-secondary btn-sm" onclick="lookupManual()">Lookup</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div id="partCard" class="card d-none">
+      <div class="card-header fw-semibold"><i class="bi bi-cpu me-2"></i>Part Details</div>
+      <div class="card-body">
+        <h5 id="partMpn" class="fw-bold text-primary mb-1"></h5>
+        <p id="partDesc" class="text-muted small mb-3"></p>
+        <div id="stockTable"></div>
+        <div class="d-flex gap-2 mt-3">
+          <a id="btnStockIn" href="#" class="btn btn-success btn-sm"><i class="bi bi-box-arrow-in-down me-1"></i>Stock In</a>
+          <a id="btnStockOut" href="#" class="btn btn-danger btn-sm"><i class="bi bi-box-arrow-up me-1"></i>Stock Out</a>
+          <a id="btnDetail" href="#" class="btn btn-outline-secondary btn-sm"><i class="bi bi-info-circle me-1"></i>Part Detail</a>
+        </div>
+      </div>
+    </div>
+    <div id="noPartCard" class="card text-center py-5 text-muted">
+      <i class="bi bi-qr-code" style="font-size:48px;opacity:.3;"></i>
+      <div class="mt-2 small">Scan a QR code to see part details here</div>
+    </div>
+    <div id="errorCard" class="card d-none">
+      <div class="card-body text-danger"><i class="bi bi-exclamation-triangle me-2"></i><span id="errorMsg"></span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+let scanner = null;
+
+function startScanner() {
+  document.getElementById('startBtn').classList.add('d-none');
+  document.getElementById('stopBtn').classList.remove('d-none');
+  scanner = new Html5Qrcode("reader");
+  scanner.start(
+    {facingMode: "environment"},
+    {fps: 10, qrbox: {width: 250, height: 250}},
+    (decodedText) => { lookupPart(decodedText); },
+    (err) => {}
+  ).catch(err => {
+    showError('Camera error: ' + err);
+    stopScanner();
+  });
+}
+
+function stopScanner() {
+  if (scanner) scanner.stop().catch(()=>{});
+  document.getElementById('startBtn').classList.remove('d-none');
+  document.getElementById('stopBtn').classList.add('d-none');
+}
+
+function lookupManual() {
+  lookupPart(document.getElementById('manualInput').value.trim());
+}
+
+function lookupPart(data) {
+  if (!data) return;
+  fetch('/api/scan_part?data=' + encodeURIComponent(data))
+    .then(r => r.json())
+    .then(d => {
+      if (d.error) { showError(d.error); return; }
+      document.getElementById('partCard').classList.remove('d-none');
+      document.getElementById('noPartCard').classList.add('d-none');
+      document.getElementById('errorCard').classList.add('d-none');
+      document.getElementById('partMpn').textContent = d.mpn;
+      document.getElementById('partDesc').textContent = d.description || '';
+      // Stock table
+      let html = '<table class="table table-sm table-bordered mb-0"><thead><tr><th>Location</th><th>Stock</th></tr></thead><tbody>';
+      (d.stock_by_location || []).forEach(s => {
+        let cls = s.qty < 10 ? 'table-danger' : s.qty < 100 ? 'table-warning' : '';
+        html += `<tr class="${cls}"><td>${s.location}</td><td class="fw-bold">${s.qty}</td></tr>`;
+      });
+      html += `<tr class="table-active"><td><strong>Total</strong></td><td><strong>${d.total_stock}</strong></td></tr>`;
+      html += '</tbody></table>';
+      document.getElementById('stockTable').innerHTML = html;
+      document.getElementById('btnStockIn').href  = '/stock/in?part_id=' + d.id;
+      document.getElementById('btnStockOut').href = '/stock/out?part_id=' + d.id;
+      document.getElementById('btnDetail').href   = '/parts/' + d.id;
+      // Stop scanner after successful scan
+      if (scanner) stopScanner();
+    })
+    .catch(() => showError('Failed to connect to server.'));
+}
+
+function showError(msg) {
+  document.getElementById('errorCard').classList.remove('d-none');
+  document.getElementById('errorMsg').textContent = msg;
+  document.getElementById('partCard').classList.add('d-none');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %} — Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="label">Total Parts</div>
+      <div class="value">{{ total_parts }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="label">Total Stock Value</div>
+      <div class="value">₹{{ "{:,.0f}".format(total_value) }}</div>
+    </div>
+  </div>
+  {% for row in stock %}
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="label">{{ row['name'] }}</div>
+      <div class="value">{{ "{:,}".format(row['units']|int) }}</div>
+      <div class="text-muted small mt-1">{{ row['parts'] }} parts &nbsp;|&nbsp; ₹{{ "{:,.0f}".format(row['value_inr'] or 0) }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if can_edit %}
+<div class="card mb-3" style="background:linear-gradient(135deg,#1e293b,#0f172a);color:#fff;">
+  <div class="card-body d-flex align-items-center gap-4 py-3">
+    <img src="{{ url_for('qr_scanner_link') }}" alt="Scanner QR" style="width:90px;height:90px;border-radius:8px;background:#fff;padding:4px;">
+    <div>
+      <div class="fw-bold" style="font-size:15px;"><i class="bi bi-phone me-2"></i>Mobile Scanner App</div>
+      <div class="small mt-1" style="color:#94a3b8;">Scan this QR with your phone camera to open the stock scanner on iOS or Android — no install needed.</div>
+      <a href="{{ url_for('scan') }}" class="btn btn-sm btn-primary mt-2">
+        <i class="bi bi-qr-code-scan me-1"></i>Open Scanner
+      </a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <!-- Low Stock -->
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header bg-white fw-semibold border-0 pt-3"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Low Stock Alert (&lt;100 units)</div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead class="table-light"><tr><th>MPN</th><th>Description</th><th>Qty</th><th>Location</th></tr></thead>
+          <tbody>
+            {% for r in low %}
+            <tr>
+              <td><a href="{{ url_for('parts') }}?q={{ r['mpn'] }}">{{ r['mpn'] }}</a></td>
+              <td class="text-muted">{{ r['description'][:40] if r['description'] else '—' }}</td>
+              <td><span class="badge bg-danger">{{ r['quantity']|int }}</span></td>
+              <td>{{ r['location'] }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">All stock levels healthy</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Transactions -->
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header bg-white fw-semibold border-0 pt-3"><i class="bi bi-clock-history me-2"></i>Recent Transactions</div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead class="table-light"><tr><th>Type</th><th>MPN</th><th>Qty</th><th>Movement</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for t in txns %}
+            <tr>
+              <td>
+                {% if t['type'] == 'IN' %}<span class="badge bg-success">IN</span>
+                {% elif t['type'] == 'OUT' %}<span class="badge bg-danger">OUT</span>
+                {% elif t['type'] == 'RETURN' %}<span class="badge bg-warning text-dark">RETURN</span>
+                {% else %}<span class="badge bg-info">TRANSFER</span>{% endif %}
+              </td>
+              <td>{{ t['mpn'] }}</td>
+              <td>{{ t['quantity']|int }}</td>
+              <td class="text-muted small">
+                {% if t['from_loc'] %}{{ t['from_loc'] }}{% endif %}
+                {% if t['from_loc'] and t['to_loc'] %} → {% endif %}
+                {% if t['to_loc'] %}{{ t['to_loc'] }}{% endif %}
+              </td>
+              <td class="text-muted small">{{ t['created_at'][:10] }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-3">No transactions yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

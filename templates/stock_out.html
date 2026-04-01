@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %} — Stock Out{% endblock %}
+{% block page_title %}Stock Out{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:700px">
+  <div class="card-body p-4">
+    <form method="post">
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Part (MPN)</label>
+        <select name="part_id" class="form-select" id="part_select" required onchange="loadStock(this.value)">
+          <option value="">— Select Part —</option>
+          {% for p in parts %}
+          <option value="{{ p['id'] }}">{{ p['mpn'] }} {% if p['description'] %}— {{ p['description'][:50] }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Source Location</label>
+        <select name="location_id" class="form-select" id="loc_select" required>
+          <option value="">— Select Location —</option>
+          {% for l in locations %}
+          <option value="{{ l['id'] }}">{{ l['name'] }}</option>
+          {% endfor %}
+        </select>
+        <div id="stock_info" class="form-text text-muted"></div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Quantity</label>
+        <input type="number" name="quantity" id="qty_field" class="form-control" min="1" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Reference (Gate Pass / Kitting No.)</label>
+        <input type="text" name="reference" class="form-control" placeholder="e.g. GP-2026-001">
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Notes</label>
+        <textarea name="notes" class="form-control" rows="2" placeholder="EMS name, order ref..."></textarea>
+      </div>
+      <button class="btn btn-danger px-4"><i class="bi bi-box-arrow-up me-2"></i>Record Stock Out</button>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function loadStock(partId) {
+  if (!partId) return;
+  fetch(`/api/part_stock/${partId}`)
+    .then(r => r.json())
+    .then(data => {
+      const sel = document.getElementById('loc_select');
+      const info = document.getElementById('stock_info');
+      let html = '<option value="">— Select Location —</option>';
+      data.forEach(d => {
+        html += `<option value="${d.id}">${d.name} (${d.quantity} units)</option>`;
+      });
+      sel.innerHTML = html;
+      sel.addEventListener('change', function() {
+        const chosen = data.find(d => d.id == this.value);
+        if (chosen) {
+          info.textContent = `Available: ${chosen.quantity} units`;
+          document.getElementById('qty_field').max = chosen.quantity;
+        }
+      });
+    });
+}
+</script>
+{% endblock %}

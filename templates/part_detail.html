@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %} — {{ part['mpn'] }}{% endblock %}
+{% block page_title %}{{ part['mpn'] }}{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-8">
+    <div class="card p-4">
+      <div class="d-flex align-items-start gap-3 mb-2">
+        <div>
+          <h5 class="fw-bold mb-0">{{ part['mpn'] }}</h5>
+          {% if part['hoags_pn'] %}
+          <span class="badge bg-dark mt-1" style="letter-spacing:.06em;font-size:12px;">
+            <i class="bi bi-upc me-1"></i>{{ part['hoags_pn'] }}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+      <p class="text-muted mb-2">{{ part['description'] or '—' }}</p>
+      <div class="row small g-2">
+        <div class="col-auto"><span class="text-muted">Footprint:</span> {{ part['footprint'] or '—' }}</div>
+        <div class="col-auto"><span class="text-muted">Category:</span> {{ part['category'] or '—' }}</div>
+        <div class="col-auto"><span class="text-muted">Make:</span> {{ part['make'] or '—' }}</div>
+        {% if part['part_no'] %}<div class="col-auto"><span class="text-muted">Part No:</span> {{ part['part_no'] }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 text-center">
+    <div class="card p-3">
+      <img src="{{ url_for('qr_code', part_id=part['id']) }}" style="max-width:150px;margin:auto">
+      <div class="small text-muted mt-2">PART_ID:{{ part['id'] }}</div>
+      <a href="{{ url_for('qr_code', part_id=part['id']) }}" download="qr_{{ part['mpn'] }}.png" class="btn btn-sm btn-outline-secondary mt-2">Download QR</a>
+    </div>
+  </div>
+</div>
+
+<!-- Stock by Location -->
+<div class="card mb-3">
+  <div class="card-header bg-white fw-semibold border-0 pt-3">Stock by Location</div>
+  <div class="card-body p-0">
+    <table class="table mb-0">
+      <thead class="table-light"><tr><th>Location</th><th>Quantity</th><th>Unit Price (USD)</th><th>Value (INR)</th><th>Updated</th></tr></thead>
+      <tbody>
+        {% for i in inv %}
+        <tr>
+          <td>{{ i['location'] }}</td>
+          <td><strong>{{ i['quantity']|int }}</strong></td>
+          <td>$ {{ "%.4f"|format(i['unit_price_usd'] or 0) }}</td>
+          <td>₹ {{ "{:,.0f}".format((i['quantity'] or 0) * (i['unit_price_usd'] or 0) * 94) }}</td>
+          <td class="text-muted small">{{ i['updated_at'][:10] if i['updated_at'] else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Price History -->
+{% if price_history %}
+<div class="card mb-3">
+  <div class="card-header bg-white fw-semibold border-0 pt-3"><i class="bi bi-graph-up me-2 text-primary"></i>Price History</div>
+  <div class="card-body p-0">
+    <table class="table mb-0">
+      <thead class="table-light"><tr><th>Date</th><th>Unit Price (USD)</th><th>INR (×84)</th><th>Supplier</th><th>Reference</th><th>By</th></tr></thead>
+      <tbody>
+        {% for p in price_history %}
+        <tr>
+          <td class="text-muted small">{{ p['created_at'][:10] }}</td>
+          <td class="fw-bold">$ {{ "%.4f"|format(p['unit_price_usd']) }}</td>
+          <td>₹ {{ "%.2f"|format(p['unit_price_usd'] * 84) }}</td>
+          <td>{{ p['supplier'] or '—' }}</td>
+          <td class="text-muted small">{{ p['reference'] or '—' }}</td>
+          <td class="text-muted small">{{ p['created_by'] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Transaction History -->
+<div class="card">
+  <div class="card-header bg-white fw-semibold border-0 pt-3">Transaction History</div>
+  <div class="card-body p-0">
+    <table class="table mb-0">
+      <thead class="table-light"><tr><th>Type</th><th>Qty</th><th>From</th><th>To</th><th>Reference</th><th>By</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for t in txns %}
+        <tr>
+          <td>
+            {% if t['type'] == 'IN' %}<span class="badge bg-success">IN</span>
+            {% elif t['type'] == 'OUT' %}<span class="badge bg-danger">OUT</span>
+            {% elif t['type'] == 'RETURN' %}<span class="badge bg-warning text-dark">RETURN</span>
+            {% else %}<span class="badge bg-info">TRANSFER</span>{% endif %}
+          </td>
+          <td>{{ t['quantity']|int }}</td>
+          <td>{{ t['from_loc'] or '—' }}</td>
+          <td>{{ t['to_loc'] or '—' }}</td>
+          <td class="text-muted small">{{ t['reference'] or '—' }}</td>
+          <td class="text-muted small">{{ t['created_by'] }}</td>
+          <td class="text-muted small">{{ t['created_at'][:16] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-3">No transactions</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

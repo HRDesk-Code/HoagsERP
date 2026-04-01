@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %} — Parts{% endblock %}
+{% block page_title %}Parts Master{% endblock %}
+
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body">
+    <form class="row g-2" method="get">
+      <div class="col-md-5">
+        <input type="text" name="q" class="form-control" placeholder="Search MPN, description..." value="{{ q }}">
+      </div>
+      <div class="col-md-3">
+        <select name="loc" class="form-select">
+          <option value="">All Locations</option>
+          {% for l in locations %}
+          <option value="{{ l['name'] }}" {% if loc==l['name'] %}selected{% endif %}>{{ l['name'] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>Search</button>
+      </div>
+      <div class="col-md-2">
+        <a href="{{ url_for('parts') }}" class="btn btn-outline-secondary w-100">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Hoags PN</th>
+          <th>MPN / Part No</th>
+          <th>Description</th>
+          <th>Footprint</th>
+          <th>Category</th>
+          <th>Total Qty</th>
+          <th>Locations</th>
+          <th>QR</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in parts %}
+        <tr>
+          <td><span class="badge bg-dark" style="font-size:10px;letter-spacing:.05em;">{{ p['hoags_pn'] or '—' }}</span></td>
+          <td><a href="{{ url_for('part_detail', part_id=p['id']) }}" class="fw-semibold text-decoration-none">{{ p['mpn'] }}</a></td>
+          <td class="text-muted">{{ p['description'][:50] if p['description'] else '—' }}</td>
+          <td><span class="badge bg-light text-dark">{{ p['footprint'] or '—' }}</span></td>
+          <td>{{ p['category'] or '—' }}</td>
+          <td>
+            {% if p['total_qty'] %}
+              {% if p['total_qty'] < 100 %}
+                <span class="badge bg-danger">{{ p['total_qty']|int }}</span>
+              {% elif p['total_qty'] < 500 %}
+                <span class="badge bg-warning text-dark">{{ p['total_qty']|int }}</span>
+              {% else %}
+                <span class="badge bg-success">{{ p['total_qty']|int }}</span>
+              {% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td class="text-muted small">{{ p['locations'] or '—' }}</td>
+          <td><a href="{{ url_for('qr_code', part_id=p['id']) }}" target="_blank"><i class="bi bi-qr-code"></i></a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No parts found</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-white text-muted small">{{ parts|length }} parts shown</div>
+</div>
+{% endblock %}
